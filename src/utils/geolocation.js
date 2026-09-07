@@ -34,7 +34,12 @@ export const getCurrentLocation = () => {
         });
       },
       (error) => {
-        reject(error);
+        const messages = {
+          1: "Location permission was denied. Please allow location access to mark attendance.",
+          2: "Your current location is unavailable. Please try again.",
+          3: "Location request timed out. Please try again."
+        };
+        reject(new Error(messages[error.code] || "Unable to determine your location."));
       },
       {
         enableHighAccuracy: true,

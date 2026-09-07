@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { LoadingSpinner } from "../../../components/LoadingSpinner/LoadingSpinner";
 import EmptyState from "../../../components/EmptyState/EmptyState";
+import { BASE_URL } from "../../../services/api";
 import "./TeacherMyAttendance.css";
 
 export default function TeacherMyAttendance() {
@@ -21,7 +22,7 @@ export default function TeacherMyAttendance() {
     setError("");
     try {
       const response = await fetch(
-        `https://community-service-project-backend.onrender.com/attendance?teacherId=${teacher.teacherID}`
+        `${BASE_URL}/attendance?teacherId=${teacher.teacherID}`
       );
       const data = await response.json();
       setAttendance(Array.isArray(data) ? data : []);

@@ -1,7 +1,7 @@
 import "./AuthPanel.css";
 import { useState } from "react";
 import Spline from "@splinetool/react-spline";
-import { School } from "lucide-react";
+import { BASE_URL } from "../services/api";
 
 export function AuthPanel({ onRegisterSuccess }) {
    const [Username, SetUsername] = useState("");
@@ -14,7 +14,7 @@ export function AuthPanel({ onRegisterSuccess }) {
       setError("");
       try {
          const response = await fetch(
-            "http://localhost:5000/admin/create-admin",
+            `${BASE_URL}/admin/create-admin`,
             {
                method: "POST",
 
@@ -35,7 +35,7 @@ export function AuthPanel({ onRegisterSuccess }) {
 
          console.log(data);
 
-         if (data.message === "admin created successfully" || data.success) {
+         if (response.ok && (data.message === "Admin created successfully" || data.success)) {
             // Save admin session to localStorage
             localStorage.setItem("adminLoggedIn", "true");
             localStorage.setItem("adminID", Username);

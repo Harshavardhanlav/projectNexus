@@ -3,13 +3,11 @@ import {
   getNotices,
   getCalendarDates,
   getTasks,
-  getTeacherAttendanceRecords,
-  updateTask,
+  getTeacherAttendanceStatus,
 } from "../../../services/api";
 import { StatsCard } from "../../../components/StatsCard/StatsCard";
 import { NoticeCard } from "../../../components/NoticeCard/NoticeCard";
 import { EventCard } from "../../../components/EventCard/EventCard";
-import EmptyState from "../../../components/EmptyState/EmptyState";
 import { LoadingSpinner } from "../../../components/LoadingSpinner/LoadingSpinner";
 import { useNavigate } from "react-router-dom";
 import "./TeacherDashboard.css";
@@ -19,7 +17,8 @@ export default function TeacherDashboard() {
   const [notices, setNotices] = useState([]);
   const [events, setEvents] = useState([]);
   const [tasks, setTasks] = useState([]);
-  const [attendanceStatus, setAttendanceStatus] = useState("Not marked");
+  const [attendanceStatus, setAttendanceStatus] = useState("NOT_MARKED");
+  const [attendanceDetails, setAttendanceDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -37,7 +36,7 @@ export default function TeacherDashboard() {
           getNotices(),
           getCalendarDates(),
           getTasks(),
-          getTeacherAttendanceRecords(teacher.teacherID),
+          getTeacherAttendanceStatus(teacher.teacherID),
         ]);
 
         setNotices(noticesData || []);
@@ -50,18 +49,8 @@ export default function TeacherDashboard() {
           )
         );
 
-        // Check localStorage first for manually marked attendance (priority)
-        const today = new Date().toDateString();
-        const storedDate = localStorage.getItem("attendanceMarkedDate");
-        const storedStatus = localStorage.getItem("attendanceStatus");
-
-        if (storedDate === today && storedStatus) {
-          // Teacher manually marked attendance
-          setAttendanceStatus(storedStatus);
-        } else {
-          // No manual marking - show "Not marked" (ignore backend auto-absent)
-          setAttendanceStatus("Not marked");
-        }
+        setAttendanceDetails(attendanceData);
+        setAttendanceStatus(attendanceData.status);
       } catch (fetchError) {
         setError(fetchError.message || "Something went wrong.");
       } finally {
@@ -94,11 +83,29 @@ export default function TeacherDashboard() {
     totalNotices: notices.length,
   };
 
-  const attendanceStatusClass = attendanceStatus === "Present"
+  const attendanceStatusClass = attendanceStatus === "PRESENT"
     ? "status-present"
-    : attendanceStatus === "Absent"
+    : attendanceStatus === "ABSENT"
     ? "status-absent"
     : "status-not-marked";
+
+  const attendanceLabel = attendanceStatus === "HOLIDAY"
+    ? "🏖 Holiday"
+    : attendanceStatus === "NOT_STARTED"
+    ? "⏳ Attendance Not Started"
+    : attendanceStatus === "PRESENT"
+    ? "✅ Present"
+    : attendanceStatus === "ABSENT"
+    ? "❌ Absent"
+    : "🟡 Attendance Not Marked";
+
+  const attendanceDescription = attendanceStatus === "HOLIDAY"
+    ? `${attendanceDetails?.holidayName || "Holiday"} - No Attendance Required`
+    : attendanceStatus === "NOT_STARTED"
+    ? `Attendance opens at ${attendanceDetails?.startTime || "08:00"}`
+    : attendanceStatus === "NOT_MARKED"
+    ? "Mark Attendance"
+    : "";
 
   const todayLabel = new Date().toLocaleDateString("en-US", {
     weekday: "long",
@@ -139,11 +146,16 @@ export default function TeacherDashboard() {
                 <StatsCard
                   label="Today's Attendance"
                   value={
-                    <span className={`attendance-status-badge ${attendanceStatusClass}`}>
-                      {attendanceStatus === "Present" && "✅ Present"}
-                      {attendanceStatus === "Absent" && "❌ Absent"}
-                      {attendanceStatus === "Not marked" && "⏳ Not Marked"}
-                    </span>
+                    <>
+                      <span className={`attendance-status-badge ${attendanceStatusClass}`}>
+                        {attendanceLabel}
+                      </span>
+                      {attendanceDescription && (
+                        <small className="attendance-status-description">
+                          {attendanceDescription}
+                        </small>
+                      )}
+                    </>
                   }
                 />
                 <StatsCard
@@ -161,12 +173,14 @@ export default function TeacherDashboard() {
                   <h3>⚡ Quick Actions</h3>
                 </div>
                 <div className="quick-actions__buttons">
-                  <button
-                    className="quick-action-btn"
-                    onClick={() => navigate("/teacher/attendance")}
-                  >
-                    📍 Mark Attendance
-                  </button>
+                  {attendanceDetails?.canMarkAttendance && (
+                    <button
+                      className="quick-action-btn"
+                      onClick={() => navigate("/teacher/attendance")}
+                    >
+                      📍 Mark Attendance
+                    </button>
+                  )}
                   <button
                     className="quick-action-btn"
                     onClick={() => navigate("/teacher/tasks")}

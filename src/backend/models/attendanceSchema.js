@@ -12,6 +12,10 @@ const attendanceSchema = new mongoose.Schema({
       required: true
    },
 
+   attendanceDay: {
+      type: String
+   },
+
    status: {
       type: String,
       default: "Present"
@@ -35,5 +39,10 @@ const attendanceSchema = new mongoose.Schema({
 }, {
    timestamps: true
 });
+
+attendanceSchema.index(
+   { teacherId: 1, attendanceDay: 1 },
+   { unique: true, sparse: true }
+);
 
 module.exports = mongoose.model("Attendance", attendanceSchema);

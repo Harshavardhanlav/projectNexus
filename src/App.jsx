@@ -1,6 +1,6 @@
 import "./App.css";
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter } from "react-router-dom";
 import { Navbar } from "./frontend/RNavbar";
 import { LNavbar } from "./frontend/LNavbar";
 
@@ -20,6 +20,7 @@ import { Header } from "./components/Header/Header";
 import { AppRoutes } from "./routes/AppRoutes";
 import { TeacherRoutes } from "./routes/TeacherRoutes";
 import { ThemeProvider } from "./components/ThemeProvider/ThemeProvider";
+import { BASE_URL } from "./services/api";
 
 import { useEffect, useState } from "react";
 
@@ -31,31 +32,35 @@ function App() {
       return localStorage.getItem("adminLoggedIn") === "true" ? "admin" : null;
    })();
 
-   const [register, setRegister] = useState(() => initialRole === null);
+   const [register, setRegister] = useState(false);
    const [isUserLoggedIn, setIsUserLoggedIn] = useState(() => initialRole !== null);
    const [userRole, setUserRole] = useState(() => initialRole);
    const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-   const checkAdmin = async () => {
-      try {
-         const response = await fetch(
-"https://community-service-project-backend.onrender.com/admin/check-admin"
-);
-
-         const data = await response.json();
-
-         console.log(data);
-
-         setRegister(false);
-      } catch (err) {
-         console.error(err);
-         setRegister(true);
-      }
-   };
-
    useEffect(() => {
       if (userRole) return;
+
+      let isMounted = true;
+      const checkAdmin = async () => {
+         try {
+            const response = await fetch(`${BASE_URL}/admin/check-admin`);
+            const data = await response.json();
+
+            if (!response.ok) {
+               throw new Error(data?.message || "Unable to check admin status");
+            }
+
+            if (isMounted) setRegister(data.exists === false);
+         } catch (err) {
+            console.error("Admin existence check failed:", err);
+         }
+      };
+
       checkAdmin();
+
+      return () => {
+         isMounted = false;
+      };
    }, [userRole]);
 
 const handleLoginSuccess = () => {

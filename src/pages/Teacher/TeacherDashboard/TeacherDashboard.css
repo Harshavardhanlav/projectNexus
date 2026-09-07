@@ -30,3 +30,12 @@
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border);
 }
+
+.attendance-status-description {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.4;
+}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Spline from "@splinetool/react-spline";
 import "./AuthPanel.css";
+import { BASE_URL } from "../services/api";
 
 export function LAuthPanel({ onLoginSuccess }) {
 
@@ -13,7 +14,7 @@ export function LAuthPanel({ onLoginSuccess }) {
       setError("");
       try {
          const response = await fetch(
-            "https://community-service-project-backend.onrender.com/admin/admin-login",
+            `${BASE_URL}/admin/admin-login`,
             {
                method: "POST",
                headers: {
@@ -47,7 +48,7 @@ export function LAuthPanel({ onLoginSuccess }) {
       setError("");
       try {
          const response = await fetch(
-            "https://community-service-project-backend.onrender.com/teachers/teacher-login",
+            `${BASE_URL}/teachers/teacher-login`,
             {
                method: "POST",
                headers: {

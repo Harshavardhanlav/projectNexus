@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
 async function request(path, options = {}) {
   try {
@@ -14,7 +14,7 @@ async function request(path, options = {}) {
     }
     return data;
   } catch (error) {
-    throw new Error(error.message || "Network error");
+    throw new Error(error.message || "Network error", { cause: error });
   }
 }
 
@@ -163,6 +163,17 @@ export async function getAttendanceRecords() {
 
 export async function getTeacherAttendanceRecords(teacherId) {
   return request(`/attendance?teacherId=${encodeURIComponent(teacherId)}`);
+}
+
+export async function getTeacherAttendanceStatus(teacherId) {
+  return request(`/attendance/status?teacherId=${encodeURIComponent(teacherId)}`);
+}
+
+export async function markAttendance(attendanceData) {
+  return request("/attendance/mark-attendance", {
+    method: "POST",
+    body: JSON.stringify(attendanceData),
+  });
 }
 
 export async function getTeacherAttendanceReport(teacherId, month, year) {

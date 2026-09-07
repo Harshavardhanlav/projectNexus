@@ -36,12 +36,9 @@ const checkAdmin = async (req, res) => {
 
       const existingAdmin = await Admin.findOne();
 
-      if(existingAdmin){
-
-         return res.status(400).json({
-            message:"Admin already exists"
-         });
-      }
+      return res.status(200).json({
+         exists: Boolean(existingAdmin)
+      });
 
    } catch(err){
 

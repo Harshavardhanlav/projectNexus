@@ -69,6 +69,31 @@
   font-size: 1rem;
 }
 
+.mark-attendance__status-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 24px;
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  background: linear-gradient(145deg, rgba(88,214,189,.08), rgba(88,214,189,.02)), var(--surface);
+  text-align: center;
+}
+
+.mark-attendance__status-card h2,
+.mark-attendance__status-card p {
+  margin: 0;
+}
+
+.mark-attendance__status-card p {
+  color: var(--text-secondary);
+}
+
+.mark-attendance__status-icon {
+  font-size: 2.5rem;
+}
+
 /* Location Card - Integrate better */
 .mark-attendance__location-card {
   padding: 22px;

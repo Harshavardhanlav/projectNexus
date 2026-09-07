@@ -1,10 +1,10 @@
 import { useState } from "react";
+import { BASE_URL } from "../../../services/api";
 import "./TeacherProfile.css";
 
 export default function TeacherProfile() {
   const teacher = JSON.parse(localStorage.getItem("teacherData")) || {};
   const [isEditing, setIsEditing] = useState(false);
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [message, setMessage] = useState("");
   const [formData, setFormData] = useState({
     fullName: teacher.fullName || "",
@@ -12,27 +12,17 @@ export default function TeacherProfile() {
     mobile: teacher.mobile || "",
     designation: teacher.designation || "",
   });
-  const [passwordForm, setPasswordForm] = useState({
-    oldPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handlePasswordChange = (e) => {
-    const { name, value } = e.target;
-    setPasswordForm((prev) => ({ ...prev, [name]: value }));
-  };
-
   const handleSaveProfile = async () => {
     setMessage("");
     try {
       const response = await fetch(
-        `https://community-service-project-backend.onrender.com/teachers/update/${teacher._id}`,
+        `${BASE_URL}/teachers/update/${teacher._id}`,
         {
           method: "PUT",
           headers: {
@@ -45,7 +35,6 @@ export default function TeacherProfile() {
       const data = await response.json();
 
       if (response.ok) {
-        // Update localStorage
         const updatedTeacher = { ...teacher, ...formData };
         localStorage.setItem("teacherData", JSON.stringify(updatedTeacher));
         setMessage("✅ Profile updated successfully");
@@ -59,57 +48,9 @@ export default function TeacherProfile() {
     }
   };
 
-  const handleChangePassword = async () => {
-    setMessage("");
-
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setMessage("❌ Passwords do not match");
-      return;
-    }
-
-    if (passwordForm.newPassword.length < 6) {
-      setMessage("❌ Password must be at least 6 characters");
-      return;
-    }
-
-    try {
-      const response = await fetch(
-        `https://community-service-project-backend.onrender.com/teachers/update/${teacher._id}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            ...teacher,
-            password: passwordForm.newPassword,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setMessage("✅ Password changed successfully");
-        setShowPasswordForm(false);
-        setPasswordForm({
-          oldPassword: "",
-          newPassword: "",
-          confirmPassword: "",
-        });
-        setTimeout(() => setMessage(""), 3000);
-      } else {
-        setMessage("❌ Failed to change password: " + data.message);
-      }
-    } catch (err) {
-      setMessage("❌ Error: " + err.message);
-    }
-  };
-
   return (
     <section className="teacher-profile-page">
       <div className="teacher-profile__container">
-        {/* Header */}
         <div className="teacher-profile__header card">
           <div className="teacher-profile__header-content">
             <h1>👤 My Profile</h1>
@@ -117,7 +58,6 @@ export default function TeacherProfile() {
           </div>
         </div>
 
-        {/* Profile Card */}
         <div className="teacher-profile__card card">
           <div className="profile-header">
             <div className="profile-avatar">
@@ -133,14 +73,12 @@ export default function TeacherProfile() {
             </div>
           </div>
 
-          {/* Message */}
           {message && (
             <div className={`profile-message ${message.includes("✅") ? "success" : "error"}`}>
               {message}
             </div>
           )}
 
-          {/* Profile Information */}
           {!isEditing ? (
             <div className="profile-info">
               <div className="profile-field">
@@ -205,23 +143,14 @@ export default function TeacherProfile() {
             </div>
           )}
 
-          {/* Action Buttons */}
           <div className="profile-actions">
             {!isEditing ? (
-              <>
-                <button
-                  className="profile-btn profile-btn--primary"
-                  onClick={() => setIsEditing(true)}
-                >
-                  ✏️ Edit Profile
-                </button>
-                <button
-                  className="profile-btn profile-btn--secondary"
-                  onClick={() => setShowPasswordForm(true)}
-                >
-                  🔐 Change Password
-                </button>
-              </>
+              <button
+                className="profile-btn profile-btn--primary"
+                onClick={() => setIsEditing(true)}
+              >
+                ✏️ Edit Profile
+              </button>
             ) : (
               <>
                 <button
@@ -240,57 +169,6 @@ export default function TeacherProfile() {
             )}
           </div>
         </div>
-
-        {/* Password Form Modal */}
-        {showPasswordForm && (
-          <div className="password-modal-overlay" onClick={() => setShowPasswordForm(false)}>
-            <div className="password-modal card" onClick={(e) => e.stopPropagation()}>
-              <button
-                className="modal-close"
-                onClick={() => setShowPasswordForm(false)}
-              >
-                ✕
-              </button>
-              <h3>🔐 Change Password</h3>
-              <div className="password-form">
-                <div className="form-group">
-                  <label>New Password</label>
-                  <input
-                    type="password"
-                    name="newPassword"
-                    placeholder="Enter new password"
-                    value={passwordForm.newPassword}
-                    onChange={handlePasswordChange}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Confirm Password</label>
-                  <input
-                    type="password"
-                    name="confirmPassword"
-                    placeholder="Confirm password"
-                    value={passwordForm.confirmPassword}
-                    onChange={handlePasswordChange}
-                  />
-                </div>
-              </div>
-              <div className="password-actions">
-                <button
-                  className="profile-btn profile-btn--primary"
-                  onClick={handleChangePassword}
-                >
-                  Update Password
-                </button>
-                <button
-                  className="profile-btn profile-btn--cancel"
-                  onClick={() => setShowPasswordForm(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </section>
   );

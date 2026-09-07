@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LoadingSpinner } from "../../../components/LoadingSpinner/LoadingSpinner";
-import { getTeacherAttendanceRecords } from "../../../services/api";
-import { getCurrentLocation, isWithinSchoolRadius, formatDistance } from "../../../utils/geolocation";
+import { getTeacherAttendanceStatus, markAttendance } from "../../../services/api";
+import { getCurrentLocation, isWithinSchoolRadius } from "../../../utils/geolocation";
 import { SCHOOL_CONFIG } from "../../../config/schoolConfig";
 import "./TeacherMarkAttendance.css";
 
@@ -15,35 +15,41 @@ export default function TeacherMarkAttendance() {
   const [locationData, setLocationData] = useState(null);
   const [distanceData, setDistanceData] = useState(null);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [statusInfo, setStatusInfo] = useState(null);
+  const [statusLoading, setStatusLoading] = useState(true);
   const [attendanceMarked, setAttendanceMarked] = useState(false);
-  const [attendanceStatus, setAttendanceStatus] = useState("Not marked");
+  const [attendanceStatus, setAttendanceStatus] = useState("NOT_MARKED");
   const [markedTime, setMarkedTime] = useState(null);
 
   const teacher = JSON.parse(localStorage.getItem("teacherData")) || {};
 
-  // Check if attendance already marked today (only from localStorage - teacher's manual action)
   useEffect(() => {
-    async function loadTodayAttendance() {
-      const todayDateString = new Date().toDateString();
-      const storedDate = localStorage.getItem("attendanceMarkedDate");
-      const storedTime = localStorage.getItem("attendanceMarkedTime");
-      const storedStatus = localStorage.getItem("attendanceStatus");
-
-      // Only show "Already Marked" if teacher manually marked it (localStorage entry exists)
-      // This distinguishes manual marking from backend auto-marking
-      if (storedDate === todayDateString && storedStatus) {
-        setAttendanceMarked(true);
-        setAttendanceStatus(storedStatus);
-        setMarkedTime(storedTime);
-        return;
+    let isMounted = true;
+    async function loadAttendanceStatus() {
+      setStatusLoading(true);
+      setError("");
+      try {
+        const data = await getTeacherAttendanceStatus(teacher.teacherID);
+        if (!isMounted) return;
+        setStatusInfo(data);
+        setAttendanceStatus(data.status);
+        setAttendanceMarked(data.status === "PRESENT" || data.status === "ABSENT");
+        setMarkedTime(
+          data.attendance?.attendanceDate
+            ? new Date(data.attendance.attendanceDate).toLocaleTimeString()
+            : null
+        );
+      } catch (statusError) {
+        if (isMounted) setError(statusError.message || "Unable to load attendance status");
+      } finally {
+        if (isMounted) setStatusLoading(false);
       }
-
-      // If no localStorage record, show "Not marked" even if backend has an auto-absent record
-      // This ensures the UI shows a neutral state before the teacher manually marks
-      setAttendanceStatus("Not marked");
     }
 
-    loadTodayAttendance();
+    loadAttendanceStatus();
+    return () => {
+      isMounted = false;
+    };
   }, [teacher.teacherID]);
 
   // Update current time every second
@@ -55,6 +61,7 @@ export default function TeacherMarkAttendance() {
   }, []);
 
   const handleGetLocation = async () => {
+    if (!statusInfo?.canMarkAttendance) return;
     setLocationLoading(true);
     setError("");
     try {
@@ -81,6 +88,7 @@ export default function TeacherMarkAttendance() {
   };
 
   const handleMarkAttendance = async () => {
+    if (!statusInfo?.canMarkAttendance) return;
     setError("");
     setSuccess("");
 
@@ -97,47 +105,35 @@ export default function TeacherMarkAttendance() {
     setLoading(true);
 
     try {
-      const response = await fetch("https://community-service-project-backend.onrender.com/attendance/mark-attendance", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          teacherId: teacher.teacherID,
-          teacherName: teacher.fullName,
-          latitude: locationData.latitude,
-          longitude: locationData.longitude,
-          timestamp: locationData.timestamp,
-          distanceFromSchool: distanceData.distance,
-          status: "Present",
-        }),
+      const data = await markAttendance({
+        teacherId: teacher.teacherID,
+        latitude: locationData.latitude,
+        longitude: locationData.longitude,
       });
 
-      const data = await response.json();
+      setSuccess("✅ Attendance marked successfully!");
+      setLocationData(null);
+      setDistanceData(null);
+      setAttendanceMarked(true);
+      setAttendanceStatus("PRESENT");
+      setStatusInfo((previous) => ({
+        ...previous,
+        ...data,
+        status: "PRESENT",
+        canMarkAttendance: false,
+        attendance: data.attendance,
+      }));
+      setMarkedTime(
+        data.attendance?.attendanceDate
+          ? new Date(data.attendance.attendanceDate).toLocaleTimeString()
+          : new Date().toLocaleTimeString()
+      );
 
-      if (response.ok) {
-        setSuccess("✅ Attendance marked successfully!");
-        setLocationData(null);
-        setDistanceData(null);
-        
-        // Store attendance marked status in localStorage
-        const today = new Date().toDateString();
-        localStorage.setItem("attendanceMarkedDate", today);
-        localStorage.setItem("attendanceMarkedTime", new Date().toLocaleTimeString());
-        localStorage.setItem("attendanceStatus", "Present"); // Store the actual status
-        setAttendanceMarked(true);
-        setAttendanceStatus("Present");
-        setMarkedTime(new Date().toLocaleTimeString());
-        
-        // Redirect to dashboard after 2 seconds
-        setTimeout(() => {
-          navigate("/teacher/my-attendance");
-        }, 2000);
-      } else {
-        setError(data.message || "Failed to mark attendance");
-      }
+      setTimeout(() => {
+        navigate("/teacher/my-attendance");
+      }, 2000);
     } catch (err) {
-      setError("Error marking attendance: " + err.message);
+      setError(err.message || "Unable to mark attendance");
     } finally {
       setLoading(false);
     }
@@ -196,15 +192,38 @@ export default function TeacherMarkAttendance() {
           </div>
         </div>
 
-        {/* Already Marked Message */}
-        {attendanceMarked ? (
+        {statusLoading || !statusInfo ? (
+          <div className="mark-attendance__status-card card">
+            <span className="mark-attendance__status-icon">{error ? "⚠️" : "⏳"}</span>
+            <h2>{error ? "Unable to load attendance status" : "Loading attendance status..."}</h2>
+            {error && <p>{error}</p>}
+          </div>
+        ) : statusInfo.status === "HOLIDAY" || statusInfo.status === "NOT_STARTED" ? (
+          <div className="mark-attendance__status-card card">
+            <span className="mark-attendance__status-icon">
+              {statusInfo.status === "HOLIDAY" ? "🏖" : "⏳"}
+            </span>
+            <h2>
+              {statusInfo.status === "HOLIDAY"
+                ? "Holiday"
+                : "Attendance Not Started"}
+            </h2>
+            <p>
+              {statusInfo.status === "HOLIDAY"
+                ? `${statusInfo.holidayName || "Holiday"} - No Attendance Required`
+                : `Attendance opens at ${statusInfo.startTime}.`}
+            </p>
+          </div>
+        ) : attendanceMarked ? (
           <div className="mark-attendance__success-complete card">
             <div className="mark-attendance__success-content">
-              <span className="mark-attendance__success-icon-large">✅</span>
+              <span className="mark-attendance__success-icon-large">
+                {attendanceStatus === "PRESENT" ? "✅" : "❌"}
+              </span>
               <h2>Attendance Already Marked</h2>
               <p>
                 Your attendance for today is already recorded as{' '}
-                <strong>{attendanceStatus}</strong>.
+                <strong>{attendanceStatus === "PRESENT" ? "Present" : "Absent"}</strong>.
               </p>
               <div className="mark-attendance__marked-info">
                 <span className="mark-attendance__label">Marked at:</span>

@@ -30,40 +30,17 @@ app.get("/", (req, res) => {
   res.send("Backend is running sucessfully");
 });
 
-const ATTENDANCE_CUTOFF_HOUR = 10;
-const ATTENDANCE_CUTOFF_MINUTE = 0;
-
 const scheduleAutoMarkAbsent = async () => {
-  try {
-    const now = new Date();
-    let nextCutoff = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-      ATTENDANCE_CUTOFF_HOUR,
-      ATTENDANCE_CUTOFF_MINUTE,
-      0,
-      0
-    );
-
-    if (now >= nextCutoff) {
+  const run = async () => {
+    try {
       await autoMarkAbsentForToday();
-      nextCutoff = new Date(nextCutoff.getTime() + 24 * 60 * 60 * 1000);
+    } catch (error) {
+      console.error("autoMarkAbsentForToday failed:", error);
     }
+  };
 
-    const delay = nextCutoff - now;
-
-    setTimeout(async function runAutoAbsent() {
-      try {
-        await autoMarkAbsentForToday();
-      } catch (error) {
-        console.error("autoMarkAbsentForToday failed:", error);
-      }
-      setTimeout(runAutoAbsent, 24 * 60 * 60 * 1000);
-    }, delay);
-  } catch (error) {
-    console.error("Failed to schedule auto absent marking:", error);
-  }
+  await run();
+  setInterval(run, 60 * 1000);
 };
 
 dotenv.config();

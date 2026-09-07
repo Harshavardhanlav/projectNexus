@@ -7,11 +7,13 @@ const {
    markAttendance,
    getAttendance,
    getTeacherAttendanceReport,
-      getTodaySummary
+   getTodaySummary,
+   getAttendanceStatus
 
 } = require("../controllers/attendanceController");
 
 router.post("/mark-attendance", markAttendance);
+router.get("/status", getAttendanceStatus);
 router.get("/report/:teacherId", getTeacherAttendanceReport);
 router.get("/", getAttendance);
 router.get(
