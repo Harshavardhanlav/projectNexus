@@ -8,7 +8,17 @@ async function request(path, options = {}) {
       },
       ...options,
     });
-    const data = await response.json();
+    const responseText = await response.text();
+    let data;
+
+    try {
+      data = responseText ? JSON.parse(responseText) : null;
+    } catch {
+      throw new Error(
+        `API returned a non-JSON response (${response.status}). Check that the backend is deployed at ${BASE_URL}.`
+      );
+    }
+
     if (!response.ok) {
       throw new Error(data?.message || "Server error");
     }
